@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="id" x-data="animeApp()">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WIKI ANIME | Support by s.id</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,900;1,900&family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        [x-cloak] { display: none !important; }
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #f8fafc; color: #000; }
+        .font-serif { font-family: 'Playfair Display', serif; }
+        /* Neo-Brutalism Design System */
+        .brutalist { border: 4px solid #000; box-shadow: 8px 8px 0px #000; transition: 0.2s; }
+        .brutalist:hover { transform: translate(-4px, -4px); box-shadow: 12px 12px 0px #000; }
+        .brutalist-flat { border: 3px solid #000; box-shadow: 4px 4px 0px #000; }
+        .bg-pastel-pink { background-color: #fecdd3; }
+        .bg-pastel-blue { background-color: #bae6fd; }
+        .bg-pastel-green { background-color: #bbf7d0; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        @keyframes slideIn { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        .animate-slide { animation: slideIn 0.5s ease-out; }
+        /* Loading spinner */
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .spinner { animation: spin 0.8s linear infinite; }
+    </style>
+</head>
+<body class="pb-24">
+
+    <header class="sticky top-0 z-[60] bg-white border-b-4 border-black p-5">
+        <div class="max-w-[1400px] mx-auto flex flex-col lg:flex-row justify-between items-center gap-6">
+            <h1 @click="goHome()" class="text-4xl font-serif italic font-black cursor-pointer tracking-tighter">
+                Wiki<span class="text-blue-600 underline decoration-black decoration-4">Anime.</span>
+            </h1>
+            
+            <!-- Info strip di bawah H1 -->
+<div class="flex flex-col gap-1">
+    <p class="text-[11px] font-bold text-gray-500 leading-relaxed max-w-xs">
+        Database lengkap anime — sinopsis, karakter, soundtrack & streaming.
+    </p>
+    <div class="flex items-center gap-3 flex-wrap">
+        <a href="https://myanimelist.net" target="_blank"
+           class="flex items-center gap-1.5 brutalist-flat bg-[#2e51a2] text-white px-3 py-1 rounded-lg text-[10px] font-black uppercase hover:bg-blue-700 transition-colors">
+            <span class="text-base leading-none">🟦</span> MAL
+        </a>
+        <a href="https://s.id" target="_blank"
+           class="flex items-center gap-1.5 brutalist-flat bg-yellow-400 text-black px-3 py-1 rounded-lg text-[10px] font-black uppercase hover:bg-yellow-300 transition-colors">
+            <span class="text-base leading-none">⚡</span> s.id
+        </a>
+        <span class="brutalist-flat bg-pastel-green px-3 py-1 rounded-lg text-[10px] font-black uppercase">
+            🗄️ Jikan API
+        </span>
+        <span class="text-[10px] font-black text-gray-400 uppercase tracking-widest">v1.0</span>
+    </div>
+</div>
+            
+            <div class="flex gap-4 w-full lg:w-1/2">
+                <input type="text" x-model="searchQuery" @input.debounce.500ms="searchAnime()" 
+                       placeholder="Cari ribuan database anime..." 
+                       class="flex-1 brutalist-flat px-6 py-3 rounded-xl outline-none font-bold text-sm bg-gray-50">
+                <button @click="page = 'favorites'" class="brutalist-flat bg-pink-400 px-6 py-3 rounded-xl font-black text-xs uppercase hover:bg-pink-500">
+                    Favorites (<span x-text="favorites.length"></span>)
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-[1400px] mx-auto px-6 mt-12">
+
+        <!-- HOME & SEARCH PAGE -->
+        <section x-show="['home', 'search'].includes(page)" class="animate-slide">
+            <div class="mb-16">
+                <h2 class="text-7xl md:text-9xl font-serif italic font-black leading-tight tracking-tighter" 
+                    x-text="page === 'home' ? 'Database.' : 'Findings.'"></h2>
+                <div class="flex items-center gap-4 mt-4">
+                    <p class="font-black uppercase tracking-[0.3em] text-blue-600 text-xs italic">Support by s.id</p>
+                    <div class="h-1 flex-1 bg-black"></div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-10">
+                <template x-for="anime in animeList" :key="anime.mal_id">
+                    <div @click="getDetail(anime.mal_id)" class="brutalist bg-white rounded-[2.5rem] overflow-hidden cursor-pointer group">
+                        <div class="h-80 relative overflow-hidden border-b-4 border-black">
+                            <img :src="anime.images.jpg.large_image_url" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700">
+                            <div class="absolute top-4 left-4 bg-yellow-400 border-2 border-black px-3 py-1 font-black text-xs shadow-[3px_3px_0px_#000]">
+                                SCORE <span x-text="anime.score || '??'"></span>
+                            </div>
+                        </div>
+                        <div class="p-6">
+                            <h3 class="font-black text-xl line-clamp-2 mb-3" x-text="anime.title"></h3>
+                            <p class="text-[10px] font-black uppercase text-gray-400" x-text="anime.type + ' • ' + (anime.year || 'Unknown')"></p>
+                        </div>
+                    </div>
+                </template>
+            </div>
+
+            <!-- Infinite Scroll Sentinel & Loader -->
+            <!-- Sentinel element yang dipantau IntersectionObserver -->
+            <div id="scroll-sentinel" class="h-10 mt-10"></div>
+
+            <!-- Loading indicator saat memuat halaman berikutnya -->
+            <div x-show="isLoadingMore" class="flex flex-col items-center justify-center py-12 gap-4">
+                <div class="w-12 h-12 border-4 border-black border-t-blue-500 rounded-full spinner"></div>
+                <p class="font-black uppercase text-xs tracking-widest text-gray-500">Memuat lebih banyak...</p>
+            </div>
+
+            <!-- Pesan jika sudah habis -->
+            <div x-show="!hasMore && !isLoadingMore && animeList.length > 0" class="text-center py-12">
+                <p class="font-black uppercase text-xs tracking-widest text-gray-400">— Sudah sampai akhir —</p>
+            </div>
+        </section>
+
+        <!-- DETAIL PAGE -->
+        <section x-show="page === 'detail'" x-cloak class="animate-slide">
+            <template x-if="selectedAnime">
+                <div class="flex flex-col gap-16">
+                    
+                    <div class="flex flex-col lg:flex-row gap-12">
+                        <div class="lg:w-4/5 flex flex-col justify-end">
+                            <div class="brutalist rounded-[3.5rem] overflow-hidden rotate-[-2deg]">
+                                <img :src="selectedAnime.images.jpg.large_image_url" class="w-full h-full object-cover">
+                            </div>
+                        </div>
+                        <div class="lg:w-2/3 flex flex-col justify-end">
+                            <h1 class="text-6xl md:text-8xl font-serif italic font-black leading-none mb-6" x-text="selectedAnime.title"></h1>
+                            <div class="flex flex-wrap gap-4 mb-8">
+                                <span class="brutalist-flat bg-pastel-blue px-6 py-2 rounded-full font-black text-xs" x-text="selectedAnime.status"></span>
+                                <span class="brutalist-flat bg-pastel-pink px-6 py-2 rounded-full font-black text-xs" x-text="selectedAnime.season + ' ' + selectedAnime.year"></span>
+                                <span class="brutalist-flat bg-pastel-green px-6 py-2 rounded-full font-black text-xs" x-text="selectedAnime.rating"></span>
+                            </div>
+                            <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                                <div class="brutalist-flat bg-white p-4 rounded-2xl"><p class="text-[10px] font-bold text-gray-400 uppercase">Rank</p><p class="font-black text-lg" x-text="'#' + selectedAnime.rank"></p></div>
+                                <div class="brutalist-flat bg-white p-4 rounded-2xl"><p class="text-[10px] font-bold text-gray-400 uppercase">Popularity</p><p class="font-black text-lg" x-text="'#' + selectedAnime.popularity"></p></div>
+                                <div class="brutalist-flat bg-white p-4 rounded-2xl"><p class="text-[10px] font-bold text-gray-400 uppercase">Members</p><p class="font-black text-lg" x-text="selectedAnime.members.toLocaleString()"></p></div>
+                                <button @click="toggleFavorite(selectedAnime)" :class="isFavorite(selectedAnime.mal_id) ? 'bg-red-500 text-white' : 'bg-white'" class="brutalist-flat p-4 rounded-2xl font-black transition-colors uppercase text-xs tracking-tighter" x-text="isFavorite(selectedAnime.mal_id) ? '♥ Saved' : 'Add Favorite'"></button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid lg:grid-cols-12 gap-12">
+                        <div class="lg:col-span-8">
+                            <div class="flex gap-10 border-b-4 border-black mb-10 overflow-x-auto no-scrollbar font-black text-sm uppercase italic">
+                                <button @click="tab = 'story'" :class="tab === 'story' && 'text-blue-600 border-b-4 border-blue-600'" class="pb-4">The Wiki</button>
+                                <button @click="tab = 'cast'" :class="tab === 'cast' && 'text-blue-600 border-b-4 border-blue-600'" class="pb-4">Cast & Characters</button>
+                                <button @click="tab = 'media'" :class="tab === 'media' && 'text-blue-600 border-b-4 border-blue-600'" class="pb-4">Trailer & Media</button>
+                                <button @click="tab = 'music'" :class="tab === 'music' && 'text-blue-600 border-b-4 border-blue-600'" class="pb-4">Soundtrack</button>
+                            </div>
+
+                            <div x-show="tab === 'story'" class="space-y-10 animate-slide">
+                                <div class="brutalist bg-white p-10 rounded-[3rem]">
+                                    <h3 class="text-3xl font-serif italic font-black mb-6 underline decoration-blue-500 decoration-4">Synopsis.</h3>
+                                    <p class="text-xl leading-relaxed font-medium" x-text="selectedAnime.synopsis"></p>
+                                </div>
+                                <div class="grid md:grid-cols-2 gap-6">
+                                    <div class="brutalist-flat bg-pastel-yellow p-6 rounded-3xl">
+                                        <h4 class="font-black uppercase text-xs mb-4 tracking-widest">Studios</h4>
+                                        <template x-for="s in selectedAnime.studios">
+                                            <p class="font-bold text-lg" x-text="s.name"></p>
+                                        </template>
+                                    </div>
+                                    <div class="brutalist-flat bg-white p-6 rounded-3xl">
+                                        <h4 class="font-black uppercase text-xs mb-4 tracking-widest">Background</h4>
+                                        <p class="text-xs italic" x-text="selectedAnime.background || 'N/A'"></p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div x-show="tab === 'cast'" class="grid md:grid-cols-2 gap-4 animate-slide">
+                                <template x-for="char in characters" :key="char.character.mal_id">
+                                    <div @click="getCharDetail(char.character.mal_id)" class="brutalist-flat bg-white p-4 rounded-2xl flex items-center justify-between cursor-pointer hover:bg-gray-50">
+                                        <div class="flex items-center gap-4">
+                                            <img :src="char.character.images.webp.image_url" class="w-14 h-14 rounded-full border-2 border-black object-cover">
+                                            <div>
+                                                <p class="font-black text-sm" x-text="char.character.name"></p>
+                                                <p class="text-[10px] font-bold text-blue-500 uppercase" x-text="char.role"></p>
+                                            </div>
+                                        </div>
+                                        <div class="text-right">
+                                            <p class="text-[9px] font-black text-gray-400 uppercase">Seiyuu</p>
+                                            <p class="text-[10px] font-bold" x-text="char.voice_actors[0]?.person.name || '-'"></p>
+                                        </div>
+                                    </div>
+                                </template>
+                            </div>
+
+                            <div x-show="tab === 'media'" class="animate-slide space-y-8">
+                                <template x-if="selectedAnime.trailer.embed_url">
+                                    <div class="brutalist rounded-[3rem] overflow-hidden aspect-video bg-black">
+                                        <iframe :src="selectedAnime.trailer.embed_url" class="w-full h-full" frameborder="0" allowfullscreen></iframe>
+                                    </div>
+                                </template>
+                                <div class="grid grid-cols-2 gap-6">
+                                    <template x-for="link in selectedAnime.external">
+                                        <a :href="link.url" target="_blank" class="brutalist-flat bg-white p-4 rounded-xl font-black text-xs uppercase text-center hover:bg-blue-600 hover:text-white transition-colors" x-text="link.name"></a>
+                                    </template>
+                                </div>
+                            </div>
+
+                            <div x-show="tab === 'music'" class="animate-slide space-y-8">
+                                <div class="brutalist-flat bg-white p-8 rounded-3xl">
+                                    <h4 class="font-black uppercase text-xs mb-4 border-b-2 border-black pb-2">Opening Themes</h4>
+                                    <div class="space-y-3">
+                                        <template x-for="op in selectedAnime.theme.openings">
+                                            <p class="text-xs font-medium" x-text="op"></p>
+                                        </template>
+                                    </div>
+                                </div>
+                                <div class="brutalist-flat bg-white p-8 rounded-3xl">
+                                    <h4 class="font-black uppercase text-xs mb-4 border-b-2 border-black pb-2">Ending Themes</h4>
+                                    <div class="space-y-3">
+                                        <template x-for="ed in selectedAnime.theme.endings">
+                                            <p class="text-xs font-medium" x-text="ed"></p>
+                                        </template>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="lg:col-span-4 space-y-10">
+                            <div class="brutalist bg-white p-8 rounded-[2.5rem]">
+                                <h4 class="font-serif italic font-black text-2xl mb-6">Broadcast.</h4>
+                                <div class="space-y-4 text-xs font-bold uppercase tracking-widest">
+                                    <div class="flex justify-between border-b-2 border-gray-100 pb-2"><span>Day</span><span class="text-blue-600" x-text="selectedAnime.broadcast.day || 'N/A'"></span></div>
+                                    <div class="flex justify-between border-b-2 border-gray-100 pb-2"><span>Time</span><span class="text-blue-600" x-text="selectedAnime.broadcast.time || 'N/A'"></span></div>
+                                    <div class="flex justify-between border-b-2 border-gray-100 pb-2"><span>Timezone</span><span x-text="selectedAnime.broadcast.timezone || 'N/A'"></span></div>
+                                </div>
+                            </div>
+                            
+                            <div class="brutalist bg-black text-white p-8 rounded-[2.5rem]">
+                                <h4 class="font-serif italic font-black text-2xl mb-6">Streaming.</h4>
+                                <div class="grid grid-cols-2 gap-3">
+                                    <template x-for="st in selectedAnime.streaming">
+                                        <a :href="st.url" class="text-[10px] font-black border border-white/30 p-2 rounded-lg text-center hover:bg-white hover:text-black transition-colors" x-text="st.name"></a>
+                                    </template>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </template>
+        </section>
+
+        <!-- FAVORITES PAGE -->
+        <section x-show="page === 'favorites'" x-cloak class="animate-slide">
+            <div class="mb-16">
+                <h2 class="text-7xl md:text-9xl font-serif italic font-black leading-tight tracking-tighter">Favorites.</h2>
+                <div class="flex items-center gap-4 mt-4">
+                    <p class="font-black uppercase tracking-[0.3em] text-pink-500 text-xs italic">Koleksi Anime Kamu</p>
+                    <div class="h-1 flex-1 bg-black"></div>
+                </div>
+            </div>
+
+            <div x-show="favorites.length === 0" class="brutalist bg-white rounded-[2.5rem] p-16 text-center">
+                <p class="text-6xl mb-6">🫙</p>
+                <h3 class="text-3xl font-serif italic font-black mb-3">Masih kosong!</h3>
+                <p class="font-bold text-gray-400 mb-8">Belum ada anime yang kamu simpan ke favorit.</p>
+                <button @click="goHome()" class="brutalist bg-blue-500 text-white px-8 py-3 rounded-xl font-black text-sm uppercase">
+                    Jelajahi Anime
+                </button>
+            </div>
+
+            <div x-show="favorites.length > 0" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-10">
+                <template x-for="anime in favorites" :key="anime.mal_id">
+                    <div class="brutalist bg-white rounded-[2.5rem] overflow-hidden group relative">
+                        <div @click="getDetail(anime.mal_id)" class="h-80 relative overflow-hidden border-b-4 border-black cursor-pointer">
+                            <img :src="anime.images.jpg.large_image_url" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700">
+                            <div class="absolute top-4 left-4 bg-yellow-400 border-2 border-black px-3 py-1 font-black text-xs shadow-[3px_3px_0px_#000]">
+                                SCORE <span x-text="anime.score || '??'"></span>
+                            </div>
+                        </div>
+                        <div class="p-5">
+                            <h3 @click="getDetail(anime.mal_id)" class="font-black text-lg line-clamp-2 mb-2 cursor-pointer" x-text="anime.title"></h3>
+                            <p class="text-[10px] font-black uppercase text-gray-400 mb-4" x-text="anime.type + ' • ' + (anime.year || 'Unknown')"></p>
+                            <button @click="toggleFavorite(anime)" class="w-full brutalist-flat bg-red-100 hover:bg-red-500 hover:text-white transition-colors px-4 py-2 rounded-xl font-black text-xs uppercase">
+                                ♥ Hapus Favorit
+                            </button>
+                        </div>
+                    </div>
+                </template>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- CHARACTER MODAL -->
+    <div x-show="isCharModalOpen" x-cloak class="fixed inset-0 z-[100] flex items-center justify-center p-4">
+        <div class="absolute inset-0 bg-black/80 backdrop-blur-md" @click="isCharModalOpen = false"></div>
+        <div class="relative brutalist bg-[#fff9e6] w-full max-w-5xl rounded-[4rem] overflow-hidden flex flex-col md:flex-row max-h-[85vh] animate-slide">
+            <template x-if="selectedChar">
+                <div class="flex flex-col md:flex-row w-full overflow-y-auto">
+                    <div class="md:w-2/5 h-[400px] md:h-auto border-r-4 border-black">
+                        <img :src="selectedChar.images.jpg.image_url" class="w-full h-full object-cover">
+                    </div>
+                    <div class="md:w-3/5 p-12 md:p-20 relative">
+                        <button @click="isCharModalOpen = false" class="absolute top-10 right-10 font-black text-3xl">✕</button>
+                        <h2 class="text-7xl font-serif italic font-black mb-4 tracking-tighter" x-text="selectedChar.name"></h2>
+                        <div class="brutalist-flat bg-white inline-block px-4 py-1 mb-10"><p class="font-black text-xs uppercase" x-text="selectedChar.name_kanji"></p></div>
+                        <div class="space-y-6">
+                            <h4 class="font-black uppercase text-xs border-b-4 border-black pb-2 inline-block">The Profile</h4>
+                            <p class="text-sm font-medium leading-relaxed whitespace-pre-wrap text-gray-800" x-text="selectedChar.about"></p>
+                        </div>
+                    </div>
+                </div>
+            </template>
+        </div>
+    </div>
+
+    <script>
+        function animeApp() {
+            return {
+                page: 'home',
+                tab: 'story',
+                isLoading: false,
+                isLoadingMore: false,
+                searchQuery: '',
+                animeList: [],
+                currentPage: 1,
+                hasMore: true,
+                selectedAnime: null,
+                characters: [],
+                selectedChar: null,
+                isCharModalOpen: false,
+                favorites: JSON.parse(localStorage.getItem('monsterFav') || '[]'),
+                observer: null,
+
+                init() {
+                    this.fetchTopAnime();
+                    this.setupInfiniteScroll();
+                },
+
+                goHome() {
+                    this.page = 'home';
+                    this.searchQuery = '';
+                    this.animeList = [];
+                    this.currentPage = 1;
+                    this.hasMore = true;
+                    this.fetchTopAnime();
+                },
+
+                // Setup IntersectionObserver untuk infinite scroll
+                setupInfiniteScroll() {
+                    this.$nextTick(() => {
+                        const sentinel = document.getElementById('scroll-sentinel');
+                        if (!sentinel) return;
+
+                        this.observer = new IntersectionObserver((entries) => {
+                            const entry = entries[0];
+                            if (
+                                entry.isIntersecting &&
+                                !this.isLoadingMore &&
+                                !this.isLoading &&
+                                this.hasMore &&
+                                ['home', 'search'].includes(this.page)
+                            ) {
+                                this.loadMore();
+                            }
+                        }, { rootMargin: '200px' });
+
+                        this.observer.observe(sentinel);
+                    });
+                },
+
+                // Memuat halaman berikutnya saat scroll mentok
+                async loadMore() {
+                    if (this.isLoadingMore || !this.hasMore) return;
+                    this.isLoadingMore = true;
+                    this.currentPage++;
+                    try {
+                        let res;
+                        if (this.page === 'home') {
+                            res = await fetch(`https://api.jikan.moe/v4/top/anime?limit=15&page=${this.currentPage}`);
+                        } else {
+                            res = await fetch(`https://api.jikan.moe/v4/anime?q=${this.searchQuery}&limit=20&page=${this.currentPage}`);
+                        }
+                        const json = await res.json();
+                        const newData = json.data || [];
+                        if (newData.length === 0 || !json.pagination?.has_next_page) {
+                            this.hasMore = false;
+                        }
+                        this.animeList = [...this.animeList, ...newData];
+                    } catch (e) {
+                        console.error('Gagal memuat lebih banyak:', e);
+                    } finally {
+                        this.isLoadingMore = false;
+                    }
+                },
+
+                async fetchTopAnime() {
+                    this.isLoading = true;
+                    this.currentPage = 1;
+                    this.hasMore = true;
+                    try {
+                        const res = await fetch('https://api.jikan.moe/v4/top/anime?limit=15&page=1');
+                        const json = await res.json();
+                        this.animeList = json.data || [];
+                        if (!json.pagination?.has_next_page) this.hasMore = false;
+                    } finally {
+                        this.isLoading = false;
+                    }
+                },
+
+                async searchAnime() {
+                    if (this.searchQuery.length < 3) return;
+                    this.page = 'search';
+                    this.isLoading = true;
+                    this.animeList = [];
+                    this.currentPage = 1;
+                    this.hasMore = true;
+                    try {
+                        const res = await fetch(`https://api.jikan.moe/v4/anime?q=${this.searchQuery}&limit=20&page=1`);
+                        const json = await res.json();
+                        this.animeList = json.data || [];
+                        if (!json.pagination?.has_next_page) this.hasMore = false;
+                    } finally {
+                        this.isLoading = false;
+                    }
+                },
+
+                async getDetail(id) {
+                    window.scrollTo(0, 0);
+                    this.isLoading = true;
+                    try {
+                        const [resA, resC] = await Promise.all([
+                            fetch(`https://api.jikan.moe/v4/anime/${id}/full`),
+                            fetch(`https://api.jikan.moe/v4/anime/${id}/characters`)
+                        ]);
+                        this.selectedAnime = (await resA.json()).data;
+                        this.characters = (await resC.json()).data.slice(0, 20);
+                        this.page = 'detail';
+                        this.tab = 'story';
+                    } finally {
+                        this.isLoading = false;
+                    }
+                },
+
+                async getCharDetail(id) {
+                    this.isLoading = true;
+                    try {
+                        const res = await fetch(`https://api.jikan.moe/v4/characters/${id}/full`);
+                        this.selectedChar = (await res.json()).data;
+                        this.isCharModalOpen = true;
+                    } finally {
+                        this.isLoading = false;
+                    }
+                },
+
+                toggleFavorite(anime) {
+                    const idx = this.favorites.findIndex(f => f.mal_id === anime.mal_id);
+                    if (idx > -1) this.favorites.splice(idx, 1);
+                    else this.favorites.push(anime);
+                    localStorage.setItem('monsterFav', JSON.stringify(this.favorites));
+                },
+
+                isFavorite(id) {
+                    return this.favorites.some(f => f.mal_id === id);
+                }
+            }
+        }
+    </script>
+</body>
+</html>
